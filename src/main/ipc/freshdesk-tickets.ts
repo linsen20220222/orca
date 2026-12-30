@@ -17,13 +17,23 @@ const binding = z.object({
   botId: z.string().min(1),
   host: z.string().regex(/^[a-z0-9-]+\.freshdesk\.com$/)
 })
+const stripeDashboard =
+  /^https:\/\/dashboard\.stripe\.com\/(?:acct_[A-Za-z0-9]{5,64}\/)?(?:test\/)?(?:customers\/cus_|payments\/(?:pi|ch)_|subscriptions\/sub_|invoices\/in_|disputes\/dp_|refunds\/re_)[A-Za-z0-9]{5,80}$/
+const details = z.object({
+  request: z.string().min(1).max(240),
+  advice: z.string().min(1).max(240),
+  source: z.enum(['note', 'reply', 'none']),
+  stripe: z.string().regex(stripeDashboard).nullable().catch(null)
+})
 const page = z.object({
+  cacheHits: z.number().int().nonnegative().default(0),
   total: z.number().int().nonnegative(),
   results: z
     .array(
       z.object({
         id: z.number().int().positive(),
         subject: z.string().nullish(),
+        details: details.nullable().catch(null),
         category: z.enum(freshdeskCategories).default('other'),
         basis: z.string().default('verify'),
         tags: z.array(z.string()),
@@ -64,6 +74,7 @@ async function search(host: string): Promise<FreshdeskSnapshot> {
       tickets.set(row.id, {
         id: row.id,
         category: row.category,
+        details: row.details,
         needsReview: row.basis === 'verify',
         url: `https://${host}/a/tickets/${row.id}`,
         subject: cleanSubject(row.subject ?? ''),
@@ -76,6 +87,7 @@ async function search(host: string): Promise<FreshdeskSnapshot> {
       ok: true,
       checkedAt: Date.now(),
       partial: response.total > 300,
+      cacheHits: Math.min(tickets.size, response.cacheHits),
       tickets: [...tickets.values()].sort(
         (a, b) => b.priority - a.priority || b.updatedAt - a.updatedAt
       )

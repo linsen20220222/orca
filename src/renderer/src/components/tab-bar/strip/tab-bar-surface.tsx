@@ -227,7 +227,7 @@ export function renderTabBarSurface(
         </Tooltip>
       ) : null}
       {bot && refreshFreshdesk ? (
-        <FreshdeskRefresh key={bot.id} refresh={() => refreshFreshdesk(bot.id)} />
+        <FreshdeskRefresh key={bot.id} bot={bot} refresh={() => refreshFreshdesk(bot.id)} />
       ) : null}
       <DropdownMenu
         open={newTabMenuOpen}

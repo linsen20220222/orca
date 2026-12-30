@@ -8,7 +8,15 @@ export const freshdeskCategories = [
 ] as const
 export type FreshdeskCategory = (typeof freshdeskCategories)[number]
 
+export type FreshdeskDetails = {
+  request: string
+  advice: string
+  source: 'note' | 'reply' | 'none'
+  stripe: string | null
+}
+
 export type FreshdeskTicket = {
+  details: FreshdeskDetails | null
   category: FreshdeskCategory
   needsReview: boolean
   id: number
@@ -20,5 +28,5 @@ export type FreshdeskTicket = {
 }
 
 export type FreshdeskSnapshot =
-  | { ok: true; checkedAt: number; partial: boolean; tickets: FreshdeskTicket[] }
+  | { ok: true; checkedAt: number; partial: boolean; cacheHits: number; tickets: FreshdeskTicket[] }
   | { ok: false; reason: 'setup' | 'auth' | 'limit' | 'failed' }
