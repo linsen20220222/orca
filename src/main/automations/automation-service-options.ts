@@ -1,5 +1,5 @@
 import type { AutomationUsageClient } from '../../shared/backend/backend-service-contract'
-import type { AutomationPrecheckResult } from '../../shared/automations/history/automation-run'
+import type { AutomationPrecheckResult } from '#shared/automations/history/automation-run'
 import type { Automation } from '../../shared/automations/automation-definition'
 import type { PublishAutomationsChanged } from '../../shared/remote-runtime/session-graph/runtime-client-events'
 import type { BotPrecheckHomeOf, BotPrecheckRefusal } from './dispatch/bot-automation-precheck-env'

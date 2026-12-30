@@ -31926,6 +31926,9 @@
   },
   "bots": {
     "freshdesk": {
+      "panel": "Freshdesk · Finance + Confirmed",
+      "title": "Finance + Confirmed",
+      "stripe": "Stripe",
       "auto": "Auto-check",
       "paused": "Paused",
       "pausedHelp": "Bot paused. Refreshing manually does not resume it.",

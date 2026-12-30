@@ -31860,6 +31860,9 @@
   },
   "bots": {
     "freshdesk": {
+      "panel": "Freshdesk · Finance + Confirmed",
+      "title": "Finance + Confirmed",
+      "stripe": "Stripe",
       "auto": "自动检查",
       "paused": "已暂停",
       "pausedHelp": "机器人已暂停。手动刷新不会恢复自动检查。",

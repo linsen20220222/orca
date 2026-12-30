@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { ExternalLink, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Switch } from '@/components/ui/switch'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { updateBot } from '@/lib/bot-catalog'
-import type { Bot } from '../../../../../shared/bot-types'
+import type { Bot } from '#shared/bot-types'
 import { botErrorMessage } from '../core/bot-presentation'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -13,7 +14,7 @@ import {
   type FreshdeskCategory,
   type FreshdeskDetails,
   type FreshdeskSnapshot
-} from '../../../../../shared/bots/freshdesk-snapshot'
+} from '#shared/bots/freshdesk-snapshot'
 
 type Props = { bot: Bot; refresh: () => Promise<FreshdeskSnapshot> }
 
@@ -36,9 +37,8 @@ export function FreshdeskRefresh({ bot, refresh }: Props): React.JSX.Element {
       await updateBot(bot, { paused: !enabled })
     } catch (error) {
       toast.error(botErrorMessage(error))
-    } finally {
-      setSaving(false)
     }
+    setSaving(false)
   }
 
   async function check(): Promise<void> {
@@ -50,9 +50,8 @@ export function FreshdeskRefresh({ bot, refresh }: Props): React.JSX.Element {
       setResult(await refresh())
     } catch {
       setResult({ ok: false, reason: 'failed' })
-    } finally {
-      setLoading(false)
     }
+    setLoading(false)
   }
 
   return (
@@ -83,7 +82,7 @@ export function FreshdeskRefresh({ bot, refresh }: Props): React.JSX.Element {
             variant="outline"
             size="xs"
             aria-label={label}
-            className="mx-1 my-auto h-pill shrink-0 gap-1.5"
+            className="mx-1 my-auto h-pill shrink-0"
             style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
           >
             <RefreshCw aria-hidden className={loading ? 'size-3.5 animate-spin' : 'size-3.5'} />
@@ -98,12 +97,14 @@ export function FreshdeskRefresh({ bot, refresh }: Props): React.JSX.Element {
           side="bottom"
           sideOffset={6}
           aria-busy={loading}
-          aria-label="Freshdesk · Finance + Confirmed"
+          aria-label={t('bots.freshdesk.panel', 'Freshdesk · Finance + Confirmed')}
           className="flex w-[min(42rem,calc(100vw-2rem))] flex-col"
         >
           <div className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3">
             <div className="min-w-0">
-              <h3 className="truncate text-sm font-medium">Finance + Confirmed</h3>
+              <h3 className="truncate text-sm font-medium">
+                {t('bots.freshdesk.title', 'Finance + Confirmed')}
+              </h3>
               <div className="text-xs text-muted-foreground" role="status">
                 {loading
                   ? t('bots.freshdesk.checking', 'Checking Freshdesk…')
@@ -223,7 +224,7 @@ function TicketList({ result }: { result: FreshdeskSnapshot }): React.JSX.Elemen
                 href={ticket.url}
                 onClick={(event) => {
                   event.preventDefault()
-                  void window.api.shell.openUrl(ticket.url)
+                  openAppHttpLink(ticket.url, { event, localSource: true })
                 }}
                 className="group block rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
@@ -285,7 +286,7 @@ function TicketDetails({ details }: { details: FreshdeskDetails | null }): React
           </span>
         ) : null}
       </dd>
-      <dt className="text-muted-foreground">Stripe</dt>
+      <dt className="text-muted-foreground">{t('bots.freshdesk.stripe', 'Stripe')}</dt>
       <dd>
         {stripe ? (
           <a
@@ -293,7 +294,7 @@ function TicketDetails({ details }: { details: FreshdeskDetails | null }): React
             className="inline-flex items-center gap-1 rounded-sm font-medium underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             onClick={(event) => {
               event.preventDefault()
-              void window.api.shell.openUrl(stripe)
+              openAppHttpLink(stripe, { event, localSource: true })
             }}
           >
             {stripe.includes('/customers/')

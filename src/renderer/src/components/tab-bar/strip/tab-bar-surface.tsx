@@ -27,7 +27,7 @@ import {
   warmTabBarNewTabMenu
 } from '../create-menu/tab-bar-new-tab-menu-preload'
 import { FreshdeskRefresh } from '../../bots/freshdesk/FreshdeskRefresh'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { PinnedHomeTabSlot } from './PinnedHomeTabSlot'
 import {
   newTabButtonHideClassName,
