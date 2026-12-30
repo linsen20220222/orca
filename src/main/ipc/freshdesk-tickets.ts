@@ -1,0 +1,126 @@
+import { execFile } from 'node:child_process'
+import { lstat, readFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+import { z } from 'zod'
+import {
+  freshdeskCategories,
+  type FreshdeskSnapshot,
+  type FreshdeskTicket
+} from '../../shared/bots/freshdesk-snapshot'
+
+const directory = join(homedir(), '.local', 'share', 'orca-freshdesk-triage')
+const client = join(directory, 'freshdesk-summary')
+const run = promisify(execFile)
+const binding = z.object({
+  botId: z.string().min(1),
+  host: z.string().regex(/^[a-z0-9-]+\.freshdesk\.com$/)
+})
+const page = z.object({
+  total: z.number().int().nonnegative(),
+  results: z
+    .array(
+      z.object({
+        id: z.number().int().positive(),
+        subject: z.string().nullish(),
+        category: z.enum(freshdeskCategories).default('other'),
+        basis: z.string().default('verify'),
+        tags: z.array(z.string()),
+        updated_at: z.string().datetime({ offset: true }),
+        priority: z.number().int(),
+        status: z.number().int()
+      })
+    )
+    .max(300)
+})
+
+function cleanSubject(value: string): string {
+  return value
+    .slice(0, 500)
+    .replace(/\s+/g, ' ')
+    .replace(/(?:https?:\/\/|www\.)\S+|\S+@\S+|(?:\+?\d[\s().-]*){7,}|[a-z0-9_-]{24,}/gi, '•••')
+    .trim()
+    .slice(0, 110)
+}
+
+let inFlight: Promise<FreshdeskSnapshot> | undefined
+let retryAt = 0
+
+async function search(host: string): Promise<FreshdeskSnapshot> {
+  try {
+    // A full read leaves the scheduled poller's cursor and pending receipts untouched.
+    const { stdout } = await run(client, ['search'], { timeout: 145_000, maxBuffer: 2_000_000 })
+    const response = page.parse(JSON.parse(stdout))
+    const tickets = new Map<number, FreshdeskTicket>()
+    for (const row of response.results) {
+      if (!row.tags.includes('Finance') || !row.tags.includes('Confirmed')) {
+        continue
+      }
+      const updatedAt = Date.parse(row.updated_at)
+      if ((tickets.get(row.id)?.updatedAt ?? -1) >= updatedAt) {
+        continue
+      }
+      tickets.set(row.id, {
+        id: row.id,
+        category: row.category,
+        needsReview: row.basis === 'verify',
+        url: `https://${host}/a/tickets/${row.id}`,
+        subject: cleanSubject(row.subject ?? ''),
+        status: row.status,
+        priority: row.priority,
+        updatedAt
+      })
+    }
+    return {
+      ok: true,
+      checkedAt: Date.now(),
+      partial: response.total > 300,
+      tickets: [...tickets.values()].sort(
+        (a, b) => b.priority - a.priority || b.updatedAt - a.updatedAt
+      )
+    }
+  } catch (error) {
+    // Never forward a subprocess error (it may include raw ticket data) over IPC.
+    const { code, stderr } = error as { code?: number; stderr?: string }
+    if (code === 5) {
+      const seconds = Number(/^RATE_LIMIT (\d{1,5})\s*$/.exec(stderr ?? '')?.[1]) || 300
+      retryAt = Date.now() + seconds * 1000
+      return { ok: false, reason: 'limit' }
+    }
+    return { ok: false, reason: code === 4 ? 'auth' : 'failed' }
+  }
+}
+
+export async function refreshFreshdesk(botId: string): Promise<FreshdeskSnapshot> {
+  try {
+    const [folder, binary, gate] = await Promise.all([
+      lstat(directory),
+      lstat(client),
+      lstat(join(directory, '.authorized'))
+    ])
+    if (
+      !folder.isDirectory() ||
+      !binary.isFile() ||
+      !gate.isFile() ||
+      [folder, binary].some((file) => file.uid !== process.getuid?.() || (file.mode & 0o022) !== 0)
+    ) {
+      return { ok: false, reason: 'setup' }
+    }
+    const settings = binding.parse(
+      JSON.parse(await readFile(join(directory, 'refresh.json'), 'utf8'))
+    )
+    if (settings.botId !== botId) {
+      return { ok: false, reason: 'setup' }
+    }
+    if (Date.now() < retryAt) {
+      return { ok: false, reason: 'limit' }
+    }
+    inFlight ??= search(settings.host).finally(() => {
+      inFlight = undefined
+    })
+    return inFlight
+  } catch {
+    return { ok: false, reason: 'setup' }
+  }
+}

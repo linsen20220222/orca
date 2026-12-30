@@ -37,6 +37,7 @@ const NATIVE_APP_IPC_CHANNELS = [
   'app:getWindowsAdministratorStatus',
   'app:getMacosUpgradeSupport',
   'app:getLocalHostname',
+  'app:refreshFreshdesk',
   'app:getIdentity',
   'wsl:resolveMappedDrivePath',
   'wsl:resolveDriveMountPaths',
@@ -87,6 +88,16 @@ export function registerNativeAppHandlers(
     )
   )
   ipcMain.handle('app:getLocalHostname', (): string => hostname())
+  ipcMain.handle('app:refreshFreshdesk', async (event, botId: unknown) => {
+    if (
+      process.platform !== 'darwin' ||
+      !isFullTrustUIRendererMainFrame(event) ||
+      typeof botId !== 'string'
+    ) {
+      return { ok: false, reason: 'setup' }
+    }
+    return (await import('./freshdesk-tickets')).refreshFreshdesk(botId)
+  })
   ipcMain.handle('app:getIdentity', (): AppIdentity => {
     const identity = getDevInstanceIdentity(!app.isPackaged)
     return {
