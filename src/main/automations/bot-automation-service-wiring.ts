@@ -1,3 +1,4 @@
+import { feishuMeetingNotice } from '../bots/automations/feishu-meeting-notice'
 import type { Store } from '../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { AutomationService } from './automation-service'
@@ -96,6 +97,7 @@ export function botAutomationServiceOptions(runtime: OrcaRuntimeService) {
     botDispatcher,
     botPrecheckHomeOf,
     botPrecheckRefusal,
+    onBotPrecheck: feishuMeetingNotice.bind(null, runtime),
     onRunRefused: runtimeBotRunRefusals(runtime),
     onRunNotLaunched: runtimeBotRunsNotLaunched(runtime)
   }

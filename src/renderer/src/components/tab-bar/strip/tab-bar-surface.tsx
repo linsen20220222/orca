@@ -26,6 +26,8 @@ import {
   LazyTabBarNewTabMenuContent,
   warmTabBarNewTabMenu
 } from '../create-menu/tab-bar-new-tab-menu-preload'
+import { FreshdeskRefresh } from '../../bots/freshdesk/FreshdeskRefresh'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { PinnedHomeTabSlot } from './PinnedHomeTabSlot'
 import {
   newTabButtonHideClassName,
@@ -89,6 +91,10 @@ export function renderTabBarSurface(
   t: Translate = translate
 ): React.JSX.Element {
   const { worktreeId } = props
+  const refreshFreshdesk =
+    bot?.folder === 'freshdesk' && bot.hostId === LOCAL_EXECUTION_HOST_ID && !sharedBot
+      ? window.api.app.refreshFreshdesk
+      : undefined
   const { resolvedGroupId } = runtime
   const { newTabMenuOpen, setNewTabMenuOpen } = createMenu
   const { activeVisibleTabId } = itemProjection
@@ -219,6 +225,9 @@ export function renderTabBarSurface(
             {t('auto.components.tab.bar.TabBar.232e075b07', 'Scroll tabs right')}
           </TooltipContent>
         </Tooltip>
+      ) : null}
+      {bot && refreshFreshdesk ? (
+        <FreshdeskRefresh key={bot.id} bot={bot} refresh={() => refreshFreshdesk(bot.id)} />
       ) : null}
       <DropdownMenu
         open={newTabMenuOpen}

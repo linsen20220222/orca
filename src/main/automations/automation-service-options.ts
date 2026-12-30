@@ -1,4 +1,5 @@
 import type { AutomationUsageClient } from '../../shared/backend/backend-service-contract'
+import type { AutomationPrecheckResult } from '#shared/automations/history/automation-run'
 import type { Automation } from '../../shared/automations/automation-definition'
 import type { PublishAutomationsChanged } from '../../shared/remote-runtime/session-graph/runtime-client-events'
 import type { BotPrecheckHomeOf, BotPrecheckRefusal } from './dispatch/bot-automation-precheck-env'
@@ -16,6 +17,7 @@ export type AutomationServiceOptions = {
   botDispatcher?: Launch.AutomationBotLauncher
   botPrecheckHomeOf?: BotPrecheckHomeOf
   botPrecheckRefusal?: BotPrecheckRefusal
+  onBotPrecheck?: (automation: Automation, runId: string, result: AutomationPrecheckResult) => void
   onRunRefused?: (automation: Automation, error: string) => void
   /** A run that never started its agent: a launch step timed out or a restart stranded it. One
    *  notice per automation, so repeated failures update it instead of stacking. */
