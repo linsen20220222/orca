@@ -346,10 +346,10 @@ export class AutomationService {
           resolveTarget: this.resolveTarget,
           ...(this.opts.onRunRefused ? { onRunRefused: this.opts.onRunRefused } : {}),
           onLaunchTimedOut: () => this.opts.onRunNotLaunched?.(automation),
-          runPrecheck: (signal) => {
+          runPrecheck: async (signal) => {
             const abort = new AbortController()
             this.precheckingRuns.set(automation.id, { runId: run.id, abort })
-            return runAutomationRequestPrecheck(
+            const result = await runAutomationRequestPrecheck(
               this.store,
               automation.id,
               run.id,
@@ -358,6 +358,27 @@ export class AutomationService {
               this.opts.botPrecheckHomeOf,
               this.opts.botPrecheckRefusal
             )
+            if (
+              result &&
+              automation.bot &&
+              !signal.aborted &&
+              !abort.signal.aborted &&
+              !this.stopped &&
+              generation === this.dispatchGeneration &&
+              this.opts.onBotPrecheck
+            ) {
+              try {
+                const current = this.store
+                  .listAutomations()
+                  .find((item) => item.id === automation.id)
+                if (current?.bot?.botId === automation.bot.botId) {
+                  this.opts.onBotPrecheck(current, run.id, result)
+                }
+              } catch {
+                console.warn('[automations] Bot precheck notification failed')
+              }
+            }
+            return result
           },
           finishPrecheck: async () => {
             this.precheckingRuns.delete(automation.id)
